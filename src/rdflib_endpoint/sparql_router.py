@@ -113,12 +113,6 @@ def parse_accept_header(accept: str) -> List[str]:
 
     def _parse_preference(qpref: str) -> float:
         qparts = qpref.split("=")
-        try:
-            return float(qparts[1].strip())
-        except ValueError:
-            pass
-        except IndexError:
-            pass
         return 1.0
 
     preferences = []
