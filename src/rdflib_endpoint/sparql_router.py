@@ -399,31 +399,13 @@ class SparqlRouter(APIRouter):
         return Response(content=html_str, media_type="text/html")
 
     def get_service_graph(self) -> rdflib.Graph:
-        # Service description returned when no query provided
-        service_description_ttl = SERVICE_DESCRIPTION_TTL_FMT.format(
+        """Create and return a service description graph for this SPARQL endpoint"""
+        service_description = SERVICE_DESCRIPTION_TTL_FMT.format(
             public_url=self.public_url,
             title=self.title,
-            description=self.description.replace("\n", ""),
+            description=self.description
         )
-        graph = Graph()
-        graph.parse(data=service_description_ttl, format="ttl")
-        # service_graph.parse('app/service-description.ttl', format="ttl")
-
-        # Add custom functions URI to the service description
-        for custom_function_uri in self.functions:
-            graph.add(
-                (
-                    URIRef(custom_function_uri),
-                    RDF.type,
-                    URIRef("http://www.w3.org/ns/sparql-service-description#Function"),
-                )
-            )
-            graph.add(
-                (
-                    URIRef(self.public_url),
-                    URIRef("http://www.w3.org/ns/sparql-service-description#extensionFunction"),
-                    URIRef(custom_function_uri),
-                )
-            )
-
+    
+        graph = rdflib.Graph()
+        graph.parse(data=service_description, format="turtle")
         return graph
