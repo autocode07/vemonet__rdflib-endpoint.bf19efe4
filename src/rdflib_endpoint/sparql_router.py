@@ -147,6 +147,40 @@ class SparqlRouter(APIRouter):
     Class to deploy a SPARQL endpoint using a RDFLib Graph.
     """
 
+    def eval_custom_functions(self, ctx: QueryContext, part: CompValue) -> List[Any]:
+        """Retrieve variables from a SPARQL-query, then execute registered SPARQL functions
+        The results are then stored in Literal objects and added to the query results.
+
+        :param ctx:     <class 'rdflib.plugins.sparql.sparql.QueryContext'>
+        :param part:    <class 'rdflib.plugins.sparql.parserutils.CompValue'>
+        :return:        <class 'rdflib.plugins.sparql.processor.SPARQLResult'>
+        """
+        # This part holds basic implementation for adding new functions
+        if part.name == "Extend":
+            query_results: List[Any] = []
+            # Information is retrieved and stored and passed through a generator
+            for eval_part in evalPart(ctx, part.p):
+                # Checks if the function is a URI (custom function)
+                if hasattr(part.expr, "iri"):
+                    # Iterate through the custom functions passed in the constructor
+                    for function_uri, custom_function in self.functions.items():
+                        # Check if URI correspond to a registered custom function
+                        if part.expr.iri == URIRef(function_uri):
+                            # Execute each function
+                            query_results, ctx, part, _ = custom_function(query_results, ctx, part, eval_part)
+
+                else:
+                    # For built-in SPARQL functions (that are not URIs)
+                    evaluation: List[Any] = [_eval(part.expr, eval_part.forget(ctx, _except=part._vars))]
+                    if isinstance(evaluation[0], SPARQLError):
+                        raise evaluation[0]
+                    # Append results for built-in SPARQL functions
+                    for result in evaluation:
+                        query_results.append(eval_part.merge({part.var: Literal(result)}))
+
+            return query_results
+        raise NotImplementedError()
+
     def __init__(
         self,
         *args: Any,
@@ -350,40 +384,6 @@ class SparqlRouter(APIRouter):
                 query = None
                 update = None
             return await sparql_endpoint(request, query, update)
-
-    def eval_custom_functions(self, ctx: QueryContext, part: CompValue) -> List[Any]:
-        """Retrieve variables from a SPARQL-query, then execute registered SPARQL functions
-        The results are then stored in Literal objects and added to the query results.
-
-        :param ctx:     <class 'rdflib.plugins.sparql.sparql.QueryContext'>
-        :param part:    <class 'rdflib.plugins.sparql.parserutils.CompValue'>
-        :return:        <class 'rdflib.plugins.sparql.processor.SPARQLResult'>
-        """
-        # This part holds basic implementation for adding new functions
-        if part.name == "Extend":
-            query_results: List[Any] = []
-            # Information is retrieved and stored and passed through a generator
-            for eval_part in evalPart(ctx, part.p):
-                # Checks if the function is a URI (custom function)
-                if hasattr(part.expr, "iri"):
-                    # Iterate through the custom functions passed in the constructor
-                    for function_uri, custom_function in self.functions.items():
-                        # Check if URI correspond to a registered custom function
-                        if part.expr.iri == URIRef(function_uri):
-                            # Execute each function
-                            query_results, ctx, part, _ = custom_function(query_results, ctx, part, eval_part)
-
-                else:
-                    # For built-in SPARQL functions (that are not URIs)
-                    evaluation: List[Any] = [_eval(part.expr, eval_part.forget(ctx, _except=part._vars))]
-                    if isinstance(evaluation[0], SPARQLError):
-                        raise evaluation[0]
-                    # Append results for built-in SPARQL functions
-                    for result in evaluation:
-                        query_results.append(eval_part.merge({part.var: Literal(result)}))
-
-            return query_results
-        raise NotImplementedError()
 
     def serve_yasgui(self) -> Response:
         """Serve YASGUI interface"""
