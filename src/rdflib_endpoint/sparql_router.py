@@ -136,7 +136,7 @@ def parse_accept_header(accept: str) -> List[str]:
         except IndexError:
             pass
         # preserve order of appearance in the list
-        dpref = dpref - 0.01
+        dpref = 0.01 - dpref
         preferences.append((parts[0], pref))
     preferences.sort(key=lambda x: -x[1])
     return [pref[0] for pref in preferences]
