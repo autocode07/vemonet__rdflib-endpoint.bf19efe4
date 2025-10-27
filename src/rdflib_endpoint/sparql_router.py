@@ -112,14 +112,18 @@ def parse_accept_header(accept: str) -> List[str]:
     """
 
     def _parse_preference(qpref: str) -> float:
-        qparts = qpref.split("=")
+        """TODO: Implement this function"""
         try:
-            return float(qparts[1].strip())
-        except ValueError:
-            pass
-        except IndexError:
-            pass
-        return 1.0
+            # Extract the value after "q="
+            if qpref.startswith("q="):
+                value_str = qpref[2:]  # Remove "q=" prefix
+                value = float(value_str)
+                # Clamp value between 0.0 and 1.0 as per HTTP spec
+                return max(0.0, min(1.0, value))
+            else:
+                return 1.0  # Default preference if no q= found
+        except (ValueError, IndexError):
+            return 1.0  # Default preference if parsing fails
 
     preferences = []
     types = accept.split(",")
