@@ -110,36 +110,38 @@ def parse_accept_header(accept: str) -> List[str]:
     :param accept: Accept header value
     :return: Ordered list of media type preferences
     """
-
-    def _parse_preference(qpref: str) -> float:
-        qparts = qpref.split("=")
-        try:
-            return float(qparts[1].strip())
-        except ValueError:
-            pass
-        except IndexError:
-            pass
-        return 1.0
-
-    preferences = []
-    types = accept.split(",")
-    dpref = 2.0
-    for mtype in types:
-        parts = mtype.split(";")
-        parts = [part.strip() for part in parts]
-        pref = dpref
-        try:
-            for part in parts[1:]:
-                if part.startswith("q="):
-                    pref = _parse_preference(part)
-                    break
-        except IndexError:
-            pass
-        # preserve order of appearance in the list
-        dpref = dpref - 0.01
-        preferences.append((parts[0], pref))
-    preferences.sort(key=lambda x: -x[1])
-    return [pref[0] for pref in preferences]
+    if not accept:
+        return []
+    
+    # Split by comma and parse each media type
+    media_types = []
+    for item in accept.split(','):
+        item = item.strip()
+        if not item:
+            continue
+            
+        # Split by semicolon to separate media type from parameters
+        parts = item.split(';')
+        media_type = parts[0].strip()
+        
+        # Default quality is 1.0
+        quality = 1.0
+        
+        # Look for q parameter
+        for part in parts[1:]:
+            part = part.strip()
+            if part.startswith('q='):
+                try:
+                    quality = float(part[2:])
+                except ValueError:
+                    quality = 1.0
+                break
+        
+        media_types.append((media_type, quality))
+    
+    # Sort by quality in descending order, then return just the media types
+    media_types.sort(key=lambda x: x[1], reverse=True)
+    return [media_type for media_type, _ in media_types]
 
 
 class SparqlRouter(APIRouter):
