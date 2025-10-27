@@ -385,19 +385,6 @@ class SparqlRouter(APIRouter):
             return query_results
         raise NotImplementedError()
 
-    def serve_yasgui(self) -> Response:
-        """Serve YASGUI interface"""
-        import json
-
-        with resources.open_text("rdflib_endpoint", "yasgui.html") as f:
-            html_str = f.read()
-        html_str = html_str.replace("$TITLE", self.title)
-        html_str = html_str.replace("$DESCRIPTION", self.description)
-        html_str = html_str.replace("$FAVICON", self.favicon)
-        html_str = html_str.replace("$EXAMPLE_QUERY", self.example_query)
-        html_str = html_str.replace("$EXAMPLE_QUERIES", json.dumps(self.example_queries))
-        return Response(content=html_str, media_type="text/html")
-
     def get_service_graph(self) -> rdflib.Graph:
         # Service description returned when no query provided
         service_description_ttl = SERVICE_DESCRIPTION_TTL_FMT.format(
